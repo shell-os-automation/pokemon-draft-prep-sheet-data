@@ -17,12 +17,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Run daily script
-        run: echo "Running my daily task!"
+      - name: Generate data
+        run: python generate_data.py
 
       - name: Keep workflow active
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git commit --allow-empty -m "Keep workflow active"
+          git add data/
+          git commit --allow-empty -m "chore: daily data update"
           git push
