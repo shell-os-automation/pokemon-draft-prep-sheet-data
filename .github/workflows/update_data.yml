@@ -1,9 +1,9 @@
 name: Daily Data Update
 
 on:
-  schedule:
-    # Runs every day at 08:00 UTC
-    - cron: '0 8 * * *'
+#  schedule:
+#    # Runs every day at 08:00 UTC
+#    - cron: '0 8 * * *'
  
   workflow_dispatch:
 
