@@ -1,0 +1,25 @@
+name: Daily Data Update
+
+on:
+  schedule:
+    # Runs every day at 08:00 UTC
+    - cron: '0 8 * * *'
+ 
+  workflow_dispatch:
+
+jobs:
+  daily-task:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run daily script
+        run: echo "Running my daily task!"
+
+      - name: Keep workflow active
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git commit --allow-empty -m "Keep workflow active"
+          git push
