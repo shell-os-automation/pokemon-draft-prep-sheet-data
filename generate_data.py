@@ -227,8 +227,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
 
 def main():
     # Clone pokemon-showdown repo for data
-    if not os.path.exists("pokemon-showdown"):
-        subprocess.run(["git", "clone", SHOWDOWN_REPO], check=True)
+    subprocess.run(["git", "clone", SHOWDOWN_REPO], check=True)
 
     moves_to_get, move_categories, excluded_moves = read_moves_to_get()
 
