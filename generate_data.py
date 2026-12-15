@@ -100,6 +100,32 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         return False
 
 
+    moves = {
+        "Move": [],
+        "Type": [],
+        "Category": [],
+        "Power": [],
+        "Accuracy": [],
+        "PP": [],
+        "Priority": [],
+    }
+
+
+    for move_name in Move.all():
+        move = Move.get(move_name)
+        moves["Move"].append(move["name"])
+        moves["Type"].append(move["type"])
+        moves["Category"].append(move["category"])
+        moves["Power"].append(move["power"])
+        moves["Accuracy"].append(move["accuracy"])
+        moves["PP"].append(move["pp"])
+        moves["Priority"].append(move["priority"])
+    
+    # Save moves to csv
+    df = pd.DataFrame(moves)
+    df.to_csv(f"data/{fmt['name']}/moves.csv", sep=",", index=False)
+
+
     # Get all general statistics
     statistics = {
         "Pokemon": [],
@@ -141,9 +167,9 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
 
 
     # Get all important moves (also used for abilities)
-    moves = {move: [] for move in moves_to_get if move not in excluded_moves}
+    important_moves = {move: [] for move in moves_to_get if move not in excluded_moves}
     for category in move_categories:
-        moves[category] = []
+        important_moves[category] = []
 
     for pokemon_name in Pokemon.all():
         pokemon = Pokemon.get(pokemon_name)
@@ -151,31 +177,31 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
             continue
         learnset = pokemon.get_learnsets(fmt["learnsets"])
         for move in learnset:
-            if move["name"] in moves:
-                moves[move["name"]].append(pokemon["name"])
+            if move["name"] in important_moves:
+                important_moves[move["name"]].append(pokemon["name"])
             for category in move_categories:
-                if move["name"] in move_categories[category] and pokemon["name"] not in moves[category]:
-                    moves[category].append(pokemon["name"])
+                if move["name"] in move_categories[category] and pokemon["name"] not in important_moves[category]:
+                    important_moves[category].append(pokemon["name"])
         for ability in pokemon.get_abilities():
-            if ability["name"] in moves:
-                moves[ability["name"]].append(pokemon["name"])
+            if ability["name"] in important_moves:
+                important_moves[ability["name"]].append(pokemon["name"])
             for category in move_categories:
-                if ability["name"] in move_categories[category] and pokemon["name"] not in moves[category]:
-                    moves[category].append(pokemon["name"])
+                if ability["name"] in move_categories[category] and pokemon["name"] not in important_moves[category]:
+                    important_moves[category].append(pokemon["name"])
 
     # Sort Pokemon and Moves alphabetically
-    for i in moves:
-        moves[i] = sorted(moves[i])
-    moves = dict(sorted(moves.items()))
+    for i in important_moves:
+        important_moves[i] = sorted(important_moves[i])
+    important_moves = dict(sorted(important_moves.items()))
 
     # Append so all lists are the same length for DataFrame conversion
-    max_length = max([len(moves[i]) for i in moves])
-    for i in moves:
-        while len(moves[i]) < max_length:
-            moves[i].append(None)
+    max_length = max([len(important_moves[i]) for i in important_moves])
+    for i in important_moves:
+        while len(important_moves[i]) < max_length:
+            important_moves[i].append(None)
 
     # Save important moves to csv
-    df = pd.DataFrame(moves)
+    df = pd.DataFrame(important_moves)
     df.to_csv(f"data/{fmt['name']}/important_moves.csv", sep=",", index=False)
 
 
@@ -250,7 +276,8 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         "Format": fmt["name"],
         "Generation": fmt["generation"],
         "Pokemon": len(statistics["Pokemon"]),
-        "Important Moves": len(moves.items())
+        "Moves": len(moves.items()),
+        "Important Moves": len(important_moves.items()),
     }
 
 def main():
@@ -265,6 +292,7 @@ def main():
         "Format": [],
         "Generation": [],
         "Pokemon": [],
+        "Moves": [],
         "Important Moves": [],
     }
 
