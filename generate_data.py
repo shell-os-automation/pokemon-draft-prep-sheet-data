@@ -255,12 +255,21 @@ def main():
 
     moves_to_get, move_categories, excluded_moves = read_moves_to_get()
 
-    formats_data = {}
+    formats_data = {
+        "Format": [],
+        "Pokemon": [],
+        "Moves": [],
+    }
 
     for fmt in FORMATS:
         logger.info(f"Generating '{fmt['name']}'...")
         reload_data()
         format_data = generate_format_data(fmt, moves_to_get, move_categories, excluded_moves)
+        for key in format_data:
+            formats_data[key].append(format_data[key])
+
+    df = pd.DataFrame(format_data)
+    df.to_csv(f"data/formats.csv", sep=",", index=False)
 
 if __name__ == "__main__":
     main()
