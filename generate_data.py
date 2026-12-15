@@ -257,12 +257,12 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         for pokemon_id in best_physical_moves:
             phys_move = best_physical_moves[pokemon_id][i]
             if phys_move is None:
-                phys_data.append("-,-")
+                phys_data.append("-|-")
             else:
                 phys_data.append(f"{phys_move['power']}|{phys_move['name']}")
             spec_move = best_special_moves[pokemon_id][i]
             if spec_move is None:
-                spec_data.append("-,-")
+                spec_data.append("-|-")
             else:
                 spec_data.append(f"{spec_move['power']}|{spec_move['name']}")
         move_data[f"{i} P"] = phys_data
