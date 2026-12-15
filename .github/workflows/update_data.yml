@@ -28,6 +28,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Clone pokemon-showdown
+        run: git clone https://github.com/smogon/pokemon-showdown.git
+
       - name: Generate data
         run: python generate_data.py
 
