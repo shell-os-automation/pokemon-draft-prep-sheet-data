@@ -16,28 +16,33 @@ SHOWDOWN_REPO = "https://github.com/smogon/pokemon-showdown.git"
 FORMATS = [
 #   {
 #       "name": "Example",          # The format name
+#       "generation": 9             # The generation the format is for
 #       "learnsets": ["1", "2"],    # What learnsets to combine for full learnsets
 #       "mods": ["champions"],      # What mods to patch the data with
-#       "overwrite": True,           # Whether or not mods should overwrite instead of append data
+#       "overwrite": True,          # Whether or not mods should overwrite instead of append data
 #       "include_cap": True,        # Include create-a-pokemon (default: False)
 #       # Additionally, "NatDex" being in the name legalizes pokemon where isNonstandard is "Past"
 #   }
     {
         "name": "Paldea",
+        "generation": 9
         "learnsets": ["9"],
     },
     {
         "name": "Gen 9 NatDex",
+        "generation": 9
         "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
     },
     {
         "name": "Champions",
+        "generation": 9
         "learnsets": ["9"],
         "mods": ["champions"],
         "overwrite": True,
     },
     {
         "name": "Champions NatDex",
+        "generation": 9
         "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
         "mods": ["champions"],
     }
@@ -243,6 +248,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
 
     return {
         "Format": fmt["name"],
+        "Generation": fmt["generation"],
         "Pokemon": len(statistics["Pokemon"]),
         "Moves": len(moves_to_get)
     }
@@ -257,8 +263,9 @@ def main():
 
     formats_data = {
         "Format": [],
+        "Generation": [],
         "Pokemon": [],
-        "Moves": [],
+        "Important Moves": [],
     }
 
     for fmt in FORMATS:
