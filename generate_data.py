@@ -185,7 +185,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     excluded_coverage_moves = [
         "Hyper Beam", "Giga Impact", "Frenzy Plant", "Hydro Cannon",
         "Blast Burn", "Last Resort", "Focus Punch", "Rock Wrecker",
-        "Self-Destruct", "Explosion"
+        "Self-Destruct", "Explosion", "Misty Explosion"
     ]
 
     for pokemon_name in Pokemon.all():
