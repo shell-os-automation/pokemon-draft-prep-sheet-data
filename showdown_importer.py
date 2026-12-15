@@ -216,6 +216,11 @@ class Pokemon(DataClass):
                     moves.append(move)
         return sorted(list(moves), key=lambda x: x["name"])
     
+    def get_abilities(self):
+        return list(set([
+            i for i in self._data["abilities"].values() if i is not None
+        ]))
+    
     def bst(self):
         return sum([
             self["hp"],

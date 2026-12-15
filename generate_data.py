@@ -135,17 +135,28 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     df.to_csv(f"data/{fmt['name']}/pokedex.csv", sep=",", index=False)
 
 
-    # Get all important moves
-    moves = {move: [] for move in moves_to_get}
+    # Get all important moves (also used for abilities)
+    moves = {move: [] for move in moves_to_get if move not in excluded_moves}
+    for category in move_categories:
+        moves[category] = []
 
     for pokemon_name in Pokemon.all():
         pokemon = Pokemon.get(pokemon_name)
         if skip_pokemon(pokemon):
             continue
         learnset = pokemon.get_learnsets(fmt["learnsets"])
-        for move in moves:
-            if move in learnset:
-                moves[move].append(pokemon["name"])
+        for move in learnset:
+            if move["name"] in moves:
+                moves[move["name"]].append(pokemon["name"])
+            for category in move_categories:
+                if move["name"] in move_categories[category] and pokemon["name"] not in moves[category]:
+                    moves[category].append(pokemon["name"])
+        for ability in pokemon.get_abilities():
+            if ability["name"] in moves:
+                moves[ability["name"]].append(pokemon["name"])
+            for category in move_categories:
+                if ability["name"] in move_categories[category] and pokemon["name"] not in moves[category]:
+                    moves[category].append(pokemon["name"])
 
     # Sort Pokemon and Moves alphabetically
     for i in moves:
@@ -171,7 +182,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
                 "Fighting", "Poison", "Ground", "Flying", "Psychic", "Bug",
                 "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy"]
 
-    excluded_moves = [
+    excluded_coverage_moves = [
         "Hyper Beam", "Giga Impact", "Frenzy Plant", "Hydro Cannon",
         "Blast Burn", "Last Resort", "Focus Punch", "Rock Wrecker",
         "Self-Destruct", "Explosion"
@@ -188,7 +199,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
             best_special_moves[pokemon["name"]][i] = None
             learnset = pokemon.get_learnsets(fmt["learnsets"])
         for move in learnset:
-            if move["name"] in excluded_moves:
+            if move["name"] in excluded_coverage_moves:
                 continue
             if move["category"] == "Status":
                 continue
@@ -229,6 +240,13 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     df = pd.DataFrame(move_data)
     df.to_csv(f"data/{fmt['name']}/move_coverage_data.csv", sep=",", index=False)
 
+
+    return {
+        "Format": fmt["name"],
+        "Pokemon": len(statistics["Pokemon"]),
+        "Moves": len(moves_to_get)
+    }
+
 def main():
     # Cloning is now handled in github actions
     # if not os.path.exists("pokemon-showdown"):
@@ -237,10 +255,12 @@ def main():
 
     moves_to_get, move_categories, excluded_moves = read_moves_to_get()
 
+    formats_data = {}
+
     for fmt in FORMATS:
         logger.info(f"Generating '{fmt['name']}'...")
         reload_data()
-        generate_format_data(fmt, moves_to_get, move_categories, excluded_moves)
+        format_data = generate_format_data(fmt, moves_to_get, move_categories, excluded_moves)
 
 if __name__ == "__main__":
     main()
