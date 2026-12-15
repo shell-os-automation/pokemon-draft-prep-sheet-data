@@ -268,7 +268,7 @@ def main():
         for key in format_data:
             formats_data[key].append(format_data[key])
 
-    df = pd.DataFrame(format_data)
+    df = pd.DataFrame(formats_data)
     df.to_csv(f"data/formats.csv", sep=",", index=False)
 
 if __name__ == "__main__":
