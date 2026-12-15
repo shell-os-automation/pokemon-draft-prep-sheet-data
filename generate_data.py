@@ -25,24 +25,24 @@ FORMATS = [
 #   }
     {
         "name": "Paldea",
-        "generation": 9
+        "generation": 9,
         "learnsets": ["9"],
     },
     {
         "name": "Gen 9 NatDex",
-        "generation": 9
+        "generation": 9,
         "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
     },
     {
         "name": "Champions",
-        "generation": 9
+        "generation": 9,
         "learnsets": ["9"],
         "mods": ["champions"],
         "overwrite": True,
     },
     {
         "name": "Champions NatDex",
-        "generation": 9
+        "generation": 9,
         "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
         "mods": ["champions"],
     }
