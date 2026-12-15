@@ -1,8 +1,241 @@
+import os
 import subprocess
 import shutil
+import pandas as pd
+
+from showdown_importer import Move, Learnset, Ability, Pokemon, reload_data, patch_data
 
 SHOWDOWN_REPO = "https://github.com/smogon/pokemon-showdown.git"
 
-subprocess.run(["git", "clone", SHOWDOWN_REPO], check=True)
+FORMATS = [
+#   {
+#       "name": "Example",          # The format name
+#       "learnsets": ["1", "2"],    # What learnsets to combine for full learnsets
+#       "mods": ["champions"],      # What mods to patch the data with
+#       "overwrite": True,           # Whether or not mods should overwrite instead of append data
+#       "include_cap": True,        # Include create-a-pokemon (default: False)
+#       # Additionally, "NatDex" being in the name legalizes pokemon where isNonstandard is "Past"
+#   }
+    {
+        "name": "Paldea",
+        "learnsets": ["9"],
+    },
+    {
+        "name": "Gen 9 NatDex",
+        "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    },
+    {
+        "name": "Champions",
+        "learnsets": ["9"],
+        "mods": ["champions"],
+        "overwrite": True,
+    },
+    {
+        "name": "Champions NatDex",
+        "learnsets": ["9"],
+        "mods": ["champions"],
+    }
+]
 
-shutil.copy("pokemon-showdown/data/pokedex.ts", "data/pokedex.ts")
+def read_moves_to_get():
+    categories = {}
+    moves = []
+    excluded = []
+    with open("moves_to_get.tsv", "r") as f:
+        for i in f.readlines():
+            row = i.split("\t")
+            move = row[0]
+            if len(move) == 0:
+                continue
+            moves.append(move)
+            if row[1].strip() == "X":
+                excluded.append(move)
+            for j in range(2, 6):
+                if len(row) <= j or len(row[j]) <= 1:
+                    break
+                val = row[j].strip()
+                if val not in categories:
+                    categories[val] = []
+                categories[val].append(move)
+    return moves, categories, excluded
+
+def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
+    # Load defaults
+    if "mods" not in fmt:
+        fmt["mods"] = []
+    if "include_cap" not in fmt:
+        fmt["include_cap"] = False
+
+    for mod in fmt["mods"]:
+        patch_data(mod, "overwrite" in fmt and fmt["overwrite"])
+
+    # Ensure directory exists
+    if not os.path.exists(f"data/{fmt['name']}"):
+        os.makedirs(f"data/{fmt['name']}")
+
+
+    def skip_pokemon(pokemon):
+        if pokemon["dex"] == 0 or pokemon["dex"] <= -5000:
+            # Skip missingno. and pokestar studios pokemon
+            return True
+        if pokemon["dex"] < 0 and not fmt["include_cap"]:
+            return True
+        format_data = pokemon["format_data"]
+        if format_data is None:
+            format_data = Pokemon.get(pokemon["base_species"])["format_data"]
+        if format_data is None:
+            print(pokemon, pokemon["base_species"])
+        if format_data["is_nonstandard"]:
+            if not "NatDex" in fmt["name"] or format_data["is_nonstandard"] != "Past":
+                return True
+        return False
+
+
+    # Get all general statistics
+    statistics = {
+        "Pokemon": [],
+        "Type1": [],
+        "Type2": [],
+        "HP": [],
+        "ATK": [],
+        "DEF": [],
+        "SPA": [],
+        "SPD": [],
+        "SPE": [],
+        "BST": [],
+        "Ability1": [],
+        "Ability2": [],
+        "Hidden Ability": [],
+    }
+    for pokemon_name in Pokemon.all():
+        pokemon = Pokemon.get(pokemon_name)
+        if skip_pokemon(pokemon):
+            continue
+        types = pokemon["types"]
+        statistics["Pokemon"].append(pokemon["name"])
+        statistics["Type1"].append(types[0] if len(types) > 0 else None)
+        statistics["Type2"].append(types[1] if len(types) > 1 else None)
+        statistics["HP"].append(pokemon["hp"])
+        statistics["ATK"].append(pokemon["attack"])
+        statistics["DEF"].append(pokemon["defense"])
+        statistics["SPA"].append(pokemon["special_attack"])
+        statistics["SPD"].append(pokemon["special_defense"])
+        statistics["SPE"].append(pokemon["speed"])
+        statistics["BST"].append(pokemon.bst())
+        statistics["Ability1"].append(pokemon["abilities"]["0"])
+        statistics["Ability2"].append(pokemon["abilities"]["1"])
+        statistics["Hidden Ability"].append(pokemon["abilities"]["H"])
+    
+    # Save statistics to csv
+    df = pd.DataFrame(statistics)
+    df.to_csv(f"data/{fmt['name']}/pokedex.csv", sep=",", index=False)
+
+
+    # Get all important moves
+    moves = {move: [] for move in moves_to_get}
+
+    for pokemon_name in Pokemon.all():
+        pokemon = Pokemon.get(pokemon_name)
+        if skip_pokemon(pokemon):
+            continue
+        learnset = pokemon.get_learnsets(fmt["learnsets"])
+        for move in moves:
+            if move in learnset:
+                moves[move].append(pokemon["name"])
+
+    # Sort Pokemon and Moves alphabetically
+    for i in moves:
+        moves[i] = sorted(moves[i])
+    moves = dict(sorted(moves.items()))
+
+    # Append so all lists are the same length for DataFrame conversion
+    max_length = max([len(moves[i]) for i in moves])
+    for i in moves:
+        while len(moves[i]) < max_length:
+            moves[i].append(None)
+
+    # Save important moves to csv
+    df = pd.DataFrame(moves)
+    df.to_csv(f"data/{fmt['name']}/important_moves.csv", sep=",", index=False)
+
+
+    # Get best move for each type for each category
+    best_physical_moves = {}
+    best_special_moves = {}
+
+    all_types = ["Normal", "Fire", "Water", "Electric", "Grass", "Ice",
+                "Fighting", "Poison", "Ground", "Flying", "Psychic", "Bug",
+                "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy"]
+
+    excluded_moves = [
+        "Hyper Beam", "Giga Impact", "Frenzy Plant", "Hydro Cannon",
+        "Blast Burn", "Last Resort", "Focus Punch", "Rock Wrecker",
+        "Self-Destruct", "Explosion"
+    ]
+
+    for pokemon_name in Pokemon.all():
+        pokemon = Pokemon.get(pokemon_name)
+        if skip_pokemon(pokemon):
+            continue
+        best_physical_moves[pokemon["name"]] = {}
+        best_special_moves[pokemon["name"]] = {}
+        for i in all_types:
+            best_physical_moves[pokemon["name"]][i] = None
+            best_special_moves[pokemon["name"]][i] = None
+            learnset = pokemon.get_learnsets(fmt["learnsets"])
+        for move in learnset:
+            if move["name"] in excluded_moves:
+                continue
+            if move["category"] == "Status":
+                continue
+            power = move["power"]
+            if move["category"] == "Physical":
+                best_move = best_physical_moves[pokemon["name"]][move["type"]]
+                if best_move is None or best_move["power"] < power:
+                    best_physical_moves[pokemon["name"]][move["type"]] = move
+            elif move["category"] == "Special":
+                best_move = best_special_moves[pokemon["name"]][move["type"]]
+                if best_move is None or best_move["power"] < power:
+                    best_special_moves[pokemon["name"]][move["type"]] = move
+
+    move_data = {
+        "Pokemon": []
+    }
+
+    for pokemon_id in best_physical_moves:
+        move_data["Pokemon"].append(pokemon_id)
+
+    for i in all_types:
+        phys_data = []
+        spec_data = []
+        for pokemon_id in best_physical_moves:
+            phys_move = best_physical_moves[pokemon_id][i]
+            if phys_move is None:
+                phys_data.append("-,-")
+            else:
+                phys_data.append(f"{phys_move['power']}|{phys_move['name']}")
+            spec_move = best_special_moves[pokemon_id][i]
+            if spec_move is None:
+                spec_data.append("-,-")
+            else:
+                spec_data.append(f"{spec_move['power']}|{spec_move['name']}")
+        move_data[f"{i} P"] = phys_data
+        move_data[f"{i} S"] = spec_data
+
+    df = pd.DataFrame(move_data)
+    df.to_csv(f"data/{fmt['name']}/move_coverage_data.csv", sep=",", index=False)
+
+def main():
+    # Clone pokemon-showdown repo for data
+    if not os.path.exists("pokemon-showdown"):
+        subprocess.run(["git", "clone", SHOWDOWN_REPO], check=True)
+
+    moves_to_get, move_categories, excluded_moves = read_moves_to_get()
+
+    for fmt in FORMATS:
+        print(f"Generating '{fmt['name']}'...")
+        reload_data()
+        generate_format_data(fmt, moves_to_get, move_categories, excluded_moves)
+
+if __name__ == "__main__":
+    main()
