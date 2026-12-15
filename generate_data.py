@@ -250,7 +250,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         "Format": fmt["name"],
         "Generation": fmt["generation"],
         "Pokemon": len(statistics["Pokemon"]),
-        "Important Moves": len(moves_to_get)
+        "Important Moves": len(moves.items())
     }
 
 def main():
