@@ -2,8 +2,14 @@ import os
 import subprocess
 import shutil
 import pandas as pd
+import logging
+
+logger = logging.getLogger(__name__)
+
+logging.basicConfig(level=logging.INFO)
 
 from showdown_importer import Move, Learnset, Ability, Pokemon, reload_data, patch_data
+
 
 SHOWDOWN_REPO = "https://github.com/smogon/pokemon-showdown.git"
 
@@ -83,8 +89,6 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         format_data = pokemon["format_data"]
         if format_data is None:
             format_data = Pokemon.get(pokemon["base_species"])["format_data"]
-        if format_data is None:
-            print(pokemon, pokemon["base_species"])
         if format_data["is_nonstandard"]:
             if not "NatDex" in fmt["name"] or format_data["is_nonstandard"] != "Past":
                 return True
@@ -227,14 +231,14 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
 
 def main():
     # Cloning is now handled in github actions
-    #if not os.path.exists("pokemon-showdown"):
-    #    print("Cloning pokemon-showdown...")
-    #    subprocess.run(["git", "clone", SHOWDOWN_REPO], check=True)
+    # if not os.path.exists("pokemon-showdown"):
+    #     logger.info("Cloning pokemon-showdown...")
+    #     subprocess.run(["git", "clone", SHOWDOWN_REPO], check=True)
 
     moves_to_get, move_categories, excluded_moves = read_moves_to_get()
 
     for fmt in FORMATS:
-        print(f"Generating '{fmt['name']}'...")
+        logger.info(f"Generating '{fmt['name']}'...")
         reload_data()
         generate_format_data(fmt, moves_to_get, move_categories, excluded_moves)
 

@@ -2,6 +2,9 @@ import json
 import json5
 import os
 import re
+import logging
+
+logger = logging.getLogger(__name__)
 
 RAW_PATH = "pokemon-showdown/data"
 JSON_PATH = "showdown-data"
@@ -606,7 +609,7 @@ class Learnset(DataClass):
                     if move not in formats[generation]:
                         formats[generation].append(move)
             else:
-                print("Failed to find move", move_id)
+                logger.error("Failed to find move", move_id)
         del data["learnset"]
 
     def patch_single(self, patch_cls, blank_cls, overwrite):
@@ -699,7 +702,7 @@ def read_data(file):
     if os.path.isfile(f"{JSON_PATH}/{file}.json"):
         if os.path.getmtime(f"{JSON_PATH}/{file}.json") > os.path.getmtime(f"{RAW_PATH}/{file}.ts"):
             return read_json(file)
-    print(f"Converting new {file} data to json...")
+    logger.info(f"Converting new {file} data to json...")
     return read_raw(file)
 
 def get_json_property_dict(data):
