@@ -337,11 +337,15 @@ def main():
             full_pokedex["Dex"].append(pokemon["dex"])
             full_pokedex["Type 1"].append(pokemon["types"][0] if len(pokemon["types"]) > 0 else None)
             full_pokedex["Type 2"].append(pokemon["types"][1] if len(pokemon["types"]) > 1 else None)
+            url_name = pokemon["name"]
+            url_name = url_name.replace("'", "%27")
+            url_name = url_name.replace(" ", "%20")
+            url_name = url_name.replace("é", "e")
             full_pokedex["Icon Link"].append(
-                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon-icons/{pokemon['name']}.png"
+                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon-icons/{url_name}.png"
             )
             full_pokedex["Sprite Link"].append(
-                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon/{pokemon['name']}.png"
+                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon/{url_name}.png"
             )
 
     df = pd.DataFrame(full_pokedex)
