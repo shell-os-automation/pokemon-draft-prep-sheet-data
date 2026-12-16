@@ -20,32 +20,40 @@ FORMATS = [
 #       "learnsets": ["1", "2"],    # What learnsets to combine for full learnsets
 #       "mods": ["champions"],      # What mods to patch the data with
 #       "overwrite": True,          # Whether or not mods should overwrite instead of append data
+#       "level": 100,               # The level each Pokemon is expected to be in the format
+#       "ivs": "Fixed",             # Whether or not the format has configurable IVs (default: "Any")
 #       "include_cap": True,        # Include create-a-pokemon (default: False)
 #       # Additionally, "NatDex" being in the name legalizes pokemon where isNonstandard is "Past"
 #   }
-    {
-        "name": "Paldea",
-        "generation": 9,
-        "learnsets": ["9"],
-    },
-    {
-        "name": "Gen 9 NatDex",
-        "generation": 9,
-        "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
-    },
     {
         "name": "Champions",
         "generation": 9,
         "learnsets": ["9"],
         "mods": ["champions"],
         "overwrite": True,
+        "level": 50,
+        "ivs": "Fixed",
     },
     {
         "name": "Champions NatDex",
         "generation": 9,
         "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
         "mods": ["champions"],
-    }
+        "level": 50,
+        "ivs": "Fixed",
+    },
+    {
+        "name": "Paldea",
+        "generation": 9,
+        "learnsets": ["9"],
+        "level": 100,
+    },
+    {
+        "name": "Gen 9 NatDex",
+        "generation": 9,
+        "learnsets": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+        "level": 100,
+    },
 ]
 
 def read_moves_to_get():
@@ -74,6 +82,10 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     # Load defaults
     if "mods" not in fmt:
         fmt["mods"] = []
+    if "ivs" not in fmt:
+        fmt["ivs"] = "Any"
+    if "level" not in fmt:
+        fmt["level"] = 100
     if "include_cap" not in fmt:
         fmt["include_cap"] = False
 
@@ -278,6 +290,9 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         "Pokemon": len(statistics["Pokemon"]),
         "Moves": len(moves["Move"]),
         "Important Moves": len(important_moves.items()),
+        "IVs": fmt["ivs"],
+        "Level": fmt["level"],
+        "Pokedex": [Pokemon.get(i) for i in Pokemon.all()],
     }
 
 def main():
@@ -294,6 +309,17 @@ def main():
         "Pokemon": [],
         "Moves": [],
         "Important Moves": [],
+        "IVs": [],
+        "Level": [],
+    }
+
+    full_pokedex = {
+        "Pokemon": [],
+        "Dex": [],
+        "Type 1": [],
+        "Type 2": [],
+        "Icon Link": [],
+        "Sprite Link": [],
     }
 
     for fmt in FORMATS:
@@ -301,7 +327,26 @@ def main():
         reload_data()
         format_data = generate_format_data(fmt, moves_to_get, move_categories, excluded_moves)
         for key in format_data:
+            if key == "Pokedex":
+                continue
             formats_data[key].append(format_data[key])
+        for pokemon in format_data["Pokedex"]:
+            if pokemon["name"] in full_pokedex["Pokemon"] or pokemon["dex"] <= 0:
+                continue
+            full_pokedex["Pokemon"].append(pokemon["name"])
+            full_pokedex["Dex"].append(pokemon["dex"])
+            full_pokedex["Type 1"].append(pokemon["types"][0] if len(pokemon["types"]) > 0 else None)
+            full_pokedex["Type 2"].append(pokemon["types"][1] if len(pokemon["types"]) > 1 else None)
+            full_pokedex["Icon Link"].append(
+                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon-icons/{pokemon['name']}.png"
+            )
+            full_pokedex["Sprite Link"].append(
+                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon/{pokemon['name']}.png"
+            )
+
+    df = pd.DataFrame(full_pokedex)
+    df.sort_values(by=["Dex", "Pokemon"])
+    df.to_csv(f"data/pokedex.csv", sep=",", index=False)
 
     df = pd.DataFrame(formats_data)
     df.to_csv(f"data/formats.csv", sep=",", index=False)
