@@ -339,8 +339,9 @@ def main():
             full_pokedex["Type 2"].append(pokemon["types"][1] if len(pokemon["types"]) > 1 else None)
             url_name = pokemon["name"]
             url_name = url_name.replace("'", "%27")
+            url_name = url_name.replace("’", "%27")
             url_name = url_name.replace(" ", "%20")
-            url_name = url_name.replace("é", "e")
+            url_name = url_name.replace("é", "e")
             full_pokedex["Icon Link"].append(
                 f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon-icons/{url_name}.png"
             )
