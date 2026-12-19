@@ -319,6 +319,8 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
             Move.get("Aromatherapy"),
             Move.get("Healing Wish"),
             Move.get("Lunar Dance"),
+            Move.get("Heal Pulse"),
+            Move.get("Pollen Puff"),
         ],
         "Priority": [],
         "Disruption": [
@@ -352,7 +354,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
             broad_move_categories["Hazard Setting"].append(move)
         if move["priority"] > 0 and move["category"] != "Status" and move["power"] > 0:
             broad_move_categories["Priority"].append(move)
-        if move["flags"]["heal"] != 0 and move["name"] != "Rest":
+        if move["flags"]["heal"] != 0 and not move["flags"]["drain"] and move["name"] != "Rest":
             broad_move_categories["Healing"].append(move)
         if move["flags"]["self_switch"]:
             broad_move_categories["Momentum"].append(move)
