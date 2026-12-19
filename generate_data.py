@@ -352,8 +352,8 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
             broad_move_categories["Hazard Setting"].append(move)
         if move["priority"] > 0 and move["category"] != "Status" and move["power"] > 0:
             broad_move_categories["Priority"].append(move)
-        if move["flags"]["heal"] != 0 or move["flags"]["drain"]:
-            broad_move_categories["Healing"].append(move) and move["name"] != "Rest"
+        if move["flags"]["heal"] != 0 and move["name"] != "Rest":
+            broad_move_categories["Healing"].append(move)
         if move["flags"]["self_switch"]:
             broad_move_categories["Momentum"].append(move)
         if move["flags"]["force_switch"]:
