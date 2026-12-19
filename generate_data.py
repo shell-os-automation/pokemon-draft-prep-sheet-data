@@ -240,7 +240,7 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         for i in all_types:
             best_physical_moves[pokemon["name"]][i] = None
             best_special_moves[pokemon["name"]][i] = None
-            learnset = pokemon.get_learnsets(fmt["learnsets"])
+        learnset = pokemon.get_learnsets(fmt["learnsets"])
         for move in learnset:
             if move["name"] in excluded_coverage_moves:
                 continue
@@ -284,12 +284,130 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     df.to_csv(f"data/{fmt['name']}/move_coverage_data.csv", sep=",", index=False)
 
 
+    # Get broad move categories for the Matchup Center
+    broad_move_categories = {
+        "Hazard Setting": [],
+        "Hazard Removal": [
+            Move.get("Rapid Spin"),
+            Move.get("Defog"),
+            Move.get("Court Change"),
+            Move.get("Mortal Spin"),
+            Move.get("Tidy Up"),
+        ],
+        "Field Effects": [],
+        "Field Removal": [
+            Move.get("Defog"),
+            Move.get("Ice Spinner"),
+            Move.get("Steel Roller"),
+        ],
+        "Healing": [
+            Move.get("Pain Split"),
+        ],
+        "Momentum": [],
+        "Item Removal": [
+            Move.get("Knock Off"),
+            Move.get("Trick"),
+            Move.get("Switcheroo"),
+            Move.get("Corrosive Gas")
+        ],
+        "Status": [
+            Move.get("Psycho Shift"),
+            Move.get("Yawn"),
+        ],
+        "Team Support": [
+            Move.get("Heal Bell"),
+            Move.get("Aromatherapy"),
+            Move.get("Healing Wish"),
+            Move.get("Lunar Dance"),
+        ],
+        "Priority": [],
+        "Disruption": [
+            Move.get("Topsy-Turvy"),
+            Move.get("Clear Smog"),
+            Move.get("Haze"),
+            Move.get("Spectral Thief"),
+            Move.get("Brick Break"),
+            Move.get("Psychic Fangs"),
+            Move.get("Raging Bull"),
+            Move.get("Magic Coat"),
+            Move.get("Snatch"),
+        ],
+        "Doubles": [
+            Move.get("Helping Hand"),
+            Move.get("Wide Guard"),
+            Move.get("Quick Guard"),
+            Move.get("Crafty Shield"),
+            Move.get("Dragon Cheer"),
+            Move.get("After You"),
+            Move.get("Follow Me"),
+            Move.get("Rage Powder"),
+        ],
+    }
+
+    for move_name in Move.all():
+        move = Move.get(move_name)
+        if move["side_condition"] in ["stealthrock", "stickyweb", "spikes", "toxicspikes"]:
+            broad_move_categories["Hazard Setting"].append(move)
+        if move["priority"] > 0 and move["category"] != "Status":
+            broad_move_categories["Hazard Setting"].append(move)
+        if move["flags"]["heal"] != 0 or move["flags"]["drain"]:
+            broad_move_categories["Healing"].append(move)
+        if move["flags"]["self_switch"]:
+            broad_move_categories["Momentum"].append(move)
+        if move["flags"]["force_switch"]:
+            broad_move_categories["Disruption"].append(move)
+        if move["side_condition"] in ["auroraveil", "reflect", "lightscreen", "matblock", "tailwind"]:
+            broad_move_categories["Team Support"].append(move)
+        if move["status"] != "":
+            broad_move_categories["Status"].append(move)
+        if move["weather"] != "":
+            broad_move_categories["Field Effects"].append(move)
+        elif move["terrain"] != "":
+            broad_move_categories["Field Effects"].append(move)
+        elif move["pseudo_weather"] in ["gravity", "trickroom"]:
+            broad_move_categories["Field Effects"].append(move)
+    
+    broad_move_data = {i: [] for i in broad_move_categories}
+
+    for pokemon_name in Pokemon.all():
+        pokemon = Pokemon.get(pokemon_name)
+        if skip_pokemon(pokemon):
+            continue
+        learnset = pokemon.get_learnsets(fmt["learnsets"])
+        for category in broad_move_categories:
+            for move in learnset:
+                if move in broad_move_categories[category]:
+                    broad_move_data[category].append((pokemon, move))
+
+    longest_category = max([len(broad_move_data[i]) for i in broad_move_data])
+    broad_move_full_data = {}
+
+    for i in broad_move_data:
+        broad_move_full_data[i] = []
+        broad_move_full_data[f"{i} Move"] = []
+        broad_move_full_data[f"{i} Type"] = []
+
+        for pokemon, move in broad_move_data[i]:
+            broad_move_full_data[i].append(pokemon["name"])
+            broad_move_full_data[f"{i} Move"].append(move["name"])
+            broad_move_full_data[f"{i} Type"].append(move["type"])
+        
+        while len(broad_move_full_data[i]) < longest_category:
+            broad_move_full_data[i].append(None)
+            broad_move_full_data[f"{i} Move"].append(None)
+            broad_move_full_data[f"{i} Type"].append(None)
+
+    df = pd.DataFrame(broad_move_full_data)
+    df.to_csv(f"data/{fmt['name']}/important_categories.csv", sep=",", index=False)
+
+
     return {
         "Format": fmt["name"],
         "Generation": fmt["generation"],
         "Pokemon": len(statistics["Pokemon"]),
         "Moves": len(moves["Move"]),
         "Important Moves": len(important_moves.items()),
+        "Max Category Length": longest_category,
         "IVs": fmt["ivs"],
         "Level": fmt["level"],
         "Pokedex": [Pokemon.get(i) for i in Pokemon.all()],
@@ -311,6 +429,7 @@ def main():
         "Important Moves": [],
         "IVs": [],
         "Level": [],
+        "Max Category Length": [],
     }
 
     full_pokedex = {

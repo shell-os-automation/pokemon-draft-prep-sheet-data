@@ -408,6 +408,7 @@ class Move(DataClass):
             "side_condition": "",
             "weather": "",
             "terrain": "",
+            "pseudo_weather": "",
             "self": {
                 "boosts": {
                     "atk": 0,
@@ -506,6 +507,7 @@ class Move(DataClass):
             "isMax": "max_move/is_max",
             "ignoreAbility": "flags/ignore_ability",
             "weather": "weather",
+            "pseudoWeather": "pseudo_weather",
             "forceSwitch": "flags/force_switch",
             "status": "status",
             "smartTarget": "flags/smart_target",
