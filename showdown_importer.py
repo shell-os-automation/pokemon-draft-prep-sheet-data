@@ -491,6 +491,7 @@ class Move(DataClass):
             "zMove/boost/accuracy": "z_move/boosts/accuracy",
             "zMove/basePower": "z_move/power",
             "volatileStatus": "volatile_status",
+            "sideCondition": "side_condition",
             "self/boosts/atk": "self/boosts/atk",
             "self/boosts/def": "self/boosts/def",
             "self/boosts/spa": "self/boosts/spa",
