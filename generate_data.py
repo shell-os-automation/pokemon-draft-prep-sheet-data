@@ -269,14 +269,14 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
         for pokemon_id in best_physical_moves:
             phys_move = best_physical_moves[pokemon_id][i]
             if phys_move is None:
-                phys_data.append("-|-")
+                phys_data.append("-")
             else:
-                phys_data.append(f"{phys_move['power']}|{phys_move['name']}")
+                phys_data.append(f"{phys_move['power']}")
             spec_move = best_special_moves[pokemon_id][i]
             if spec_move is None:
-                spec_data.append("-|-")
+                spec_data.append("-")
             else:
-                spec_data.append(f"{spec_move['power']}|{spec_move['name']}")
+                spec_data.append(f"{spec_move['power']}")
         move_data[f"{i} P"] = phys_data
         move_data[f"{i} S"] = spec_data
 
@@ -348,8 +348,6 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
 
     for move_name in Move.all():
         move = Move.get(move_name)
-        if move["name"] == "Aqua Jet":
-            print(move._data)
         if move["side_condition"] in ["stealthrock", "stickyweb", "spikes", "toxicspikes"]:
             broad_move_categories["Hazard Setting"].append(move)
         if move["priority"] > 0 and move["category"] != "Status" and move["power"] > 0:
@@ -389,17 +387,14 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     for i in broad_move_data:
         broad_move_full_data[i] = []
         broad_move_full_data[f"{i} Move"] = []
-        broad_move_full_data[f"{i} Type"] = []
 
         for pokemon, move in broad_move_data[i]:
             broad_move_full_data[i].append(pokemon["name"])
             broad_move_full_data[f"{i} Move"].append(move["name"])
-            broad_move_full_data[f"{i} Type"].append(move["type"])
         
         while len(broad_move_full_data[i]) < longest_category:
             broad_move_full_data[i].append(None)
             broad_move_full_data[f"{i} Move"].append(None)
-            broad_move_full_data[f"{i} Type"].append(None)
 
     df = pd.DataFrame(broad_move_full_data)
     df.to_csv(f"data/{fmt['name']}/important_categories.csv", sep=",", index=False)
@@ -441,8 +436,7 @@ def main():
         "Dex": [],
         "Type 1": [],
         "Type 2": [],
-        "Icon Link": [],
-        "Sprite Link": [],
+        "Image Link": [],
     }
 
     for fmt in FORMATS:
@@ -465,12 +459,7 @@ def main():
             url_name = url_name.replace("’", "%27")
             url_name = url_name.replace(" ", "%20")
             url_name = url_name.replace("é", "e")
-            full_pokedex["Icon Link"].append(
-                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon-icons/{url_name}.png"
-            )
-            full_pokedex["Sprite Link"].append(
-                f"https://raw.githubusercontent.com/shell-os-automation/pokemon-draft-prep-sheet-data/main/images/pokemon/{url_name}.png"
-            )
+            full_pokedex["Image Link"].append(f"{url_name}")
 
     df = pd.DataFrame(full_pokedex)
     df.sort_values(by=["Dex", "Pokemon"])
