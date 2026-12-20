@@ -405,26 +405,36 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     max_length = 0
     for i in statistics:
         combined_data[i] = []
+        for j in statistics[i]:
+            combined_data[i].append(j)
         if len(statistics[i]) > max_length:
             max_length = len(statistics[i])
     combined_data["A"] = []
     for i in moves:
         combined_data[i] = []
+        for j in moves[i]:
+            combined_data[i].append(j)
         if len(moves[i]) > max_length:
             max_length = len(moves[i])
     combined_data["B"] = []
     for i in move_data:
         combined_data[i] = []
+        for j in move_data[i]:
+            combined_data[i].append(j)
         if len(move_data[i]) > max_length:
             max_length = len(move_data[i])
     combined_data["C"] = []
     for i in important_moves:
         combined_data[i] = []
+        for j in important_moves[i]:
+            combined_data[i].append(j)
         if len(important_moves[i]) > max_length:
             max_length = len(important_moves[i])
     combined_data["D"] = []
     for i in broad_move_full_data:
         combined_data[i] = []
+        for j in broad_move_full_data[i]:
+            combined_data[i].append(j)
         if len(broad_move_full_data[i]) > max_length:
             max_length = len(broad_move_full_data[i])
     
