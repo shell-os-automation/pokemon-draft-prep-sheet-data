@@ -411,30 +411,42 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
             max_length = len(statistics[i])
     combined_data["A"] = []
     for i in moves:
-        combined_data[i] = []
+        key = i
+        while key in combined_data:
+            key = f"{key}_"
+        combined_data[key] = []
         for j in moves[i]:
-            combined_data[i].append(j)
+            combined_data[key].append(j)
         if len(moves[i]) > max_length:
             max_length = len(moves[i])
     combined_data["B"] = []
     for i in move_data:
-        combined_data[i] = []
+        key = i
+        while key in combined_data:
+            key = f"{key}_"
+        combined_data[key] = []
         for j in move_data[i]:
-            combined_data[i].append(j)
+            combined_data[key].append(j)
         if len(move_data[i]) > max_length:
             max_length = len(move_data[i])
     combined_data["C"] = []
     for i in broad_move_full_data:
-        combined_data[i] = []
+        key = i
+        while key in combined_data:
+            key = f"{key}_"
+        combined_data[key] = []
         for j in broad_move_full_data[i]:
-            combined_data[i].append(j)
+            combined_data[key].append(j)
         if len(broad_move_full_data[i]) > max_length:
             max_length = len(broad_move_full_data[i])
     combined_data["D"] = []
     for i in important_moves:
-        combined_data[i] = []
+        key = i
+        while key in combined_data:
+            key = f"{key}_"
+        combined_data[key] = []
         for j in important_moves[i]:
-            combined_data[i].append(j)
+            combined_data[key].append(j)
         if len(important_moves[i]) > max_length:
             max_length = len(important_moves[i])
     
@@ -443,6 +455,13 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
             combined_data[i].append(None)
 
     df = pd.DataFrame(combined_data)
+    rename = {}
+    for col in df.columns:
+        new_name = col.replace("_", "")
+        if new_name != col:
+            rename[col] = new_name
+    if len(rename.items()) > 0:
+        df = df.rename(columns=rename)
     df.to_csv(f"data/{fmt['name']}/all_data.csv", sep=",", index=False)
 
 
