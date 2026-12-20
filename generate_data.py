@@ -400,6 +400,42 @@ def generate_format_data(fmt, moves_to_get, move_categories, excluded_moves):
     df.to_csv(f"data/{fmt['name']}/important_categories.csv", sep=",", index=False)
 
 
+    # Make a file with all data at once
+    combined_data = {}
+    max_length = 0
+    for i in statistics:
+        combined_data[i] = []
+        if len(statistics[i]) > max_length:
+            max_length = len(statistics[i])
+    combined_data["A"] = []
+    for i in moves:
+        combined_data[i] = []
+        if len(moves[i]) > max_length:
+            max_length = len(moves[i])
+    combined_data["B"] = []
+    for i in move_data:
+        combined_data[i] = []
+        if len(move_data[i]) > max_length:
+            max_length = len(move_data[i])
+    combined_data["C"] = []
+    for i in important_moves:
+        combined_data[i] = []
+        if len(important_moves[i]) > max_length:
+            max_length = len(important_moves[i])
+    combined_data["D"] = []
+    for i in broad_move_full_data:
+        combined_data[i] = []
+        if len(broad_move_full_data[i]) > max_length:
+            max_length = len(broad_move_full_data[i])
+    
+    for i in combined_data:
+        while len(combined_data[i]) < max_length:
+            combined_data[i].append(None)
+
+    df = pd.DataFrame(combined_data)
+    df.to_csv(f"data/{fmt['name']}/all_data.csv", sep=",", index=False)
+
+
     return {
         "Format": fmt["name"],
         "Generation": fmt["generation"],
